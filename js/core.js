@@ -8,7 +8,7 @@
    Alle abgeleiteten Werte werden bei jeder Anzeige neu berechnet.
    ========================================================================== */
 
-const APP_VERSION = '1.1.0';   // bei jeder Änderung auch VERSION in sw.js erhöhen
+const APP_VERSION = '1.1.1';   // bei jeder Änderung auch VERSION in sw.js erhöhen
 const MIN = 60000;
 
 /* Zentrale Uhr: alle Zeitlogik nutzt dieselbe Quelle */
