@@ -1,7 +1,7 @@
 /* ASÜ-Timer – Service Worker: App läuft vollständig offline.
    Copyright (C) 2026 Korbinian Schraml · SPDX-License-Identifier: AGPL-3.0-or-later
    Bei jeder Änderung VERSION erhöhen (und APP_VERSION in js/core.js). */
-const VERSION = '1.1.1';
+const VERSION = '1.2.0';
 const CACHE = 'asue-timer-' + VERSION;
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',

@@ -395,3 +395,5 @@ a.btn-primary { color: var(--on-accent); }
 .sp-box p { margin: 0; }
 .sp-small { font-size: 14px; color: var(--muted); }
 .sp-tap { font-size: 12px; color: var(--muted); font-style: italic; }
+.brand-txt { display: flex; flex-direction: column; line-height: 1.1; }
+.brand-txt small { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
