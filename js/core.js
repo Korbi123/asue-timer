@@ -1,11 +1,14 @@
 'use strict';
 /* ==========================================================================
+   ASÜ-Timer – Copyright (C) 2026 Korbinian Schraml
+   SPDX-License-Identifier: AGPL-3.0-or-later (siehe LICENSE)
+
    ASÜ-Timer – Rechenkern (reine Funktionen, kein DOM)
    Gespeichert werden nur Rohdaten (Zeitstempel, Drücke, Gerät, Namen).
    Alle abgeleiteten Werte werden bei jeder Anzeige neu berechnet.
    ========================================================================== */
 
-const APP_VERSION = '1.0.0';   // bei jeder Änderung auch VERSION in sw.js erhöhen
+const APP_VERSION = '1.1.0';   // bei jeder Änderung auch VERSION in sw.js erhöhen
 const MIN = 60000;
 
 /* Zentrale Uhr: alle Zeitlogik nutzt dieselbe Quelle */

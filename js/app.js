@@ -1,5 +1,8 @@
 'use strict';
 /* ==========================================================================
+   ASÜ-Timer – Copyright (C) 2026 Korbinian Schraml
+   SPDX-License-Identifier: AGPL-3.0-or-later (siehe LICENSE)
+
    ASÜ-Timer – Oberfläche, Dialoge, Aktionen und PWA-Anbindung
    ========================================================================== */
 
@@ -155,6 +158,90 @@ function showUndo() {
 function hideUndo() { const el = $('#undo'); if (el) el.hidden = true; const app = $('#app'); if (app) app.classList.remove('has-undo'); }
 
 /* ==========================================================================
+   Hinweis, Lizenz, Feedback und Datenschutz
+   ========================================================================== */
+const ABOUT = {
+  author: 'Korbinian Schraml',
+  year: 2026,
+  mail: 'FeuerwehrApps@korbi.site',
+  repo: 'https://github.com/Korbi123/asue-timer',
+  license: 'GNU AGPL 3.0 oder neuer',
+  ghPrivacy: 'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement'
+};
+const NOTICE = {
+  disclaimer: '<p><b>Maßgeblich ist allein die von der jeweiligen Wehrführung angeordnete Methode der Atemschutzüberwachung</b>, in der Regel die Atemschutzüberwachungstafel.</p>'
+    + '<p>Der ASÜ-Timer ist ein privates Hilfsmittel und kein geprüftes oder freigegebenes Einsatzmittel. Abstürze, ein leerer Akku, verzögerte Alarme oder Rechenfehler lassen sich nicht ausschließen. Nutze die App deshalb nie als einzige Überwachung. Die Nutzung erfolgt auf eigene Verantwortung und ohne Gewähr.</p>',
+  coffee: 'Der ASÜ-Timer ist frei und quelloffen. Wenn er dir hilft und wir uns mal sehen: Ein Kaffee geht auf dich. Kontrolliert oder eingefordert wird das nie, es ist ein Dankeschön mit Augenzwinkern.',
+  hello: 'Feedback ist ausdrücklich erwünscht, auch wenn du die App einfach nur nutzt. Ein kurzes „Wir nutzen den ASÜ-Timer in der Feuerwehr XY“ freut mich und zeigt, wo die App im Einsatz ist.'
+};
+/* Kurzbeschreibung von Gerät und Browser für die Feedback-Mail (keine weiteren Daten) */
+function deviceInfo() {
+  const ua = navigator.userAgent || '';
+  let r, os = 'unbekanntes System', br = 'unbekannter Browser';
+  if ((r = /Android ([\d.]+)/.exec(ua))) os = 'Android ' + r[1];
+  else if ((r = /(?:iPhone|iPad|CPU) OS ([\d_]+)/.exec(ua))) os = 'iOS ' + r[1].replace(/_/g, '.');
+  else if (/Windows/.test(ua)) os = 'Windows';
+  else if (/Mac OS X/.test(ua)) os = 'macOS';
+  else if (/Linux/.test(ua)) os = 'Linux';
+  if ((r = /SamsungBrowser\/(\d+)/.exec(ua))) br = 'Samsung Internet ' + r[1];
+  else if ((r = /Edg[A-Z]*\/(\d+)/.exec(ua))) br = 'Edge ' + r[1];
+  else if ((r = /(?:Firefox|FxiOS)\/(\d+)/.exec(ua))) br = 'Firefox ' + r[1];
+  else if ((r = /(?:Chrome|CriOS)\/(\d+)/.exec(ua))) br = 'Chrome ' + r[1];
+  else if ((r = /Version\/(\d+)[\d.]* .*Safari/.exec(ua))) br = 'Safari ' + r[1];
+  return `${os} · ${br} · ${isStandalone() ? 'als App installiert' : 'im Browser'}`;
+}
+function feedbackHref() {
+  const subject = `ASÜ-Timer ${APP_VERSION} – Feedback`;
+  const body = [
+    'Hallo,', '',
+    'Feuerwehr / Ort (optional): ', '',
+    'Wir nutzen den ASÜ-Timer für: Übung / Einsatz / nur ausprobiert', '',
+    'Mein Feedback:', '', '', '',
+    '– – –',
+    `App-Version: ${APP_VERSION}`,
+    `Gerät/Browser: ${deviceInfo()}`
+  ].join('\r\n');
+  return `mailto:${ABOUT.mail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+const feedbackBtn = cls => `<a class="btn ${cls || ''}" href="${esc(feedbackHref())}">✉️ Feedback senden</a>`;
+function noticeHTML() {
+  return `<div class="notice">
+    <section class="nt nt-warn"><h3>⚠️ Wichtiger Hinweis</h3>${NOTICE.disclaimer}</section>
+    <section class="nt"><h3>☕ Coffeeware</h3><p>${NOTICE.coffee}</p></section>
+    <section class="nt"><h3>✉️ Sag Hallo</h3><p>${NOTICE.hello}</p>${feedbackBtn('btn-block')}<p class="note">${ABOUT.mail}</p></section>
+    <p class="note">© ${ABOUT.year} ${ABOUT.author} · Lizenz: ${ABOUT.license} · Quellcode: <a href="${ABOUT.repo}" target="_blank" rel="noopener">${ABOUT.repo.replace('https://', '')}</a></p>
+  </div>`;
+}
+/* Voller Hinweis: beim ersten Start mit Bestätigung, später über die Einstellungen */
+function noticeDialog(first) {
+  openModal(`<div class="sheet">${first
+    ? `<header class="sheet-h"><div><h2>Bevor es losgeht</h2><p class="sub">ASÜ-Timer ${APP_VERSION}</p></div></header>`
+    : sheetHead('Hinweis &amp; Lizenz', 'ASÜ-Timer ' + APP_VERSION)}
+    <div class="sheet-b">${noticeHTML()}</div>
+    <footer class="sheet-f"><button class="btn btn-primary" data-m="ok">${first ? 'Verstanden' : 'Schließen'}</button></footer></div>`, {
+    cls: 'full', backdropClose: false,
+    on: { ok: (b, m) => { if (first) { S.settings.noticeAck = true; saveState(); } m.close(); } }
+  });
+}
+/* Kurzer Einblender bei jedem weiteren Start: 2 Sekunden, Tippen schließt sofort */
+function hideSplash() {
+  const el = $('#splash'); if (!el || el.hidden) return;
+  clearTimeout(UI.splashTimer);
+  el.classList.add('out');
+  setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 180);
+}
+function showSplash() {
+  const el = $('#splash'); if (!el) return;
+  el.innerHTML = `<div class="sp-box">${ICONS.brand}<b>ASÜ-Timer ${APP_VERSION}</b>
+    <p>Maßgeblich ist die von der Wehrführung angeordnete Methode der Atemschutzüberwachung.</p>
+    <p class="sp-small">© ${ABOUT.year} ${ABOUT.author} · AGPL-3.0 · ☕ Coffeeware</p>
+    <p class="sp-tap">Tippen zum Schließen</p></div>`;
+  el.hidden = false;
+  el.onclick = hideSplash;
+  UI.splashTimer = setTimeout(hideSplash, 2000);
+}
+
+/* ==========================================================================
    Grundgerüst
    ========================================================================== */
 const ICONS = {
@@ -179,6 +266,7 @@ function buildShell() {
     <div class="layer" id="modals"></div>
     <div class="alarm" id="alarm" hidden role="alertdialog" aria-live="assertive" aria-label="Alarm"></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="splash" id="splash" hidden role="status" aria-live="polite"></div>
     <textarea class="share-ta" id="share-ta" aria-hidden="true" tabindex="-1"></textarea>`;
   UI.alarmKey = null; UI.modals = [];
 }
@@ -435,6 +523,7 @@ function updateAlarmUI() {
     if (UI.alarmKey !== k) { box.className = 'alarm held'; box.innerHTML = `🔔 ${L.length === 1 ? '1 Alarm wartet' : L.length + ' Alarme warten'} – erscheint nach der Eingabe`; UI.alarmKey = k; }
     box.hidden = false; return;
   }
+  hideSplash();
   const a = L[0], k = a.tid + ':' + a.key + ':' + L.length;
   if (UI.alarmKey !== k) {
     box.className = 'alarm';
@@ -1042,7 +1131,7 @@ function boardText(m, now) {
   const mk = c => (c ? '✎' : '');
   const tp = (e, i) => (e ? `${fmtHM(e.t)}${mk(e.corr.t)}/${e.p[i] == null ? '–' : e.p[i] + mk(e.corr.p[i])}` : '');
   const out = [
-    'ASÜ-TIMER · BRETT  (maßgeblich bleibt die Tafel)',
+    'ASÜ-TIMER · BRETT  (maßgeblich ist die von der Wehrführung angeordnete Methode)',
     `${m.kind === 'uebung' ? 'ÜBUNG' : 'EINSATZ'}${m.keyword ? ' · ' + m.keyword : ''} · ${fmtDate(m.t0)} · Beginn ${fmtHM(m.t0)}${m.tEnd ? ' · Ende ' + fmtHM(m.tEnd) : ' · Stand ' + fmtHM(now)}`,
     `Verbrauch ${s.consumption} l/min · Warnsignal ${s.warn} bar · Drittel-Regel ${s.thirdRule ? 'an' : 'aus'} · ✎ = korrigiert`,
     'St.-Dr. = Druck beim Anschluss, sonst Druck beim Anlegen',
@@ -1189,11 +1278,19 @@ function viewSettings() {
     <div class="set-row"><div class="lbl2">Verlauf<small>${S.history.length} von 5 gespeichert</small></div><button class="btn btn-outline-danger" data-act="clearHistory" ${S.history.length ? '' : 'disabled'}>Löschen</button></div>
     <p class="note">Alle Daten bleiben auf diesem Gerät. Es gibt keinen Server und keine Übertragung, außer du teilst das Brett selbst.</p>
   </div>
-  <div class="card"><h3>Info</h3>
+  <div class="card"><h3>Info &amp; Lizenz</h3>
     <p style="margin:0"><b>ASÜ-Timer ${APP_VERSION}</b> · Unterstützung der Atemschutzüberwachung nach FwDV 7</p>
-    <p class="small muted" style="margin:0">Maßgeblich bleibt die Atemschutzüberwachungstafel. Die App ersetzt sie nicht.</p>
+    <p class="small muted" style="margin:0">Maßgeblich ist allein die von der jeweiligen Wehrführung angeordnete Methode der Atemschutzüberwachung. Die App ersetzt die Tafel nicht.</p>
+    <p class="small" style="margin:0">© ${ABOUT.year} ${ABOUT.author} · frei und quelloffen unter der ${ABOUT.license} · ☕ Coffeeware: Wenn wir uns mal sehen, geht ein Kaffee auf dich.</p>
+    <div class="row2">${feedbackBtn()}<button class="btn" data-act="notice">Hinweis erneut anzeigen</button></div>
+    <p class="small" style="margin:0">Kontakt: ${ABOUT.mail} · <a href="${ABOUT.repo}" target="_blank" rel="noopener">Quellcode und Lizenztext auf GitHub</a></p>
     <div class="lbl">Selbsttest Rechenkern: ${tests.filter(x => x.ok).length} von ${tests.length} bestanden</div>
     <ul class="tests">${tests.map(x => `<li>${x.ok ? '✅' : '❌'} ${esc(x.name)}</li>`).join('')}</ul>
+  </div>
+  <div class="card"><h3>Datenschutz</h3>
+    <p class="small" style="margin:0">Die App speichert alle Eingaben (Einsätze, Namen, Drücke, Einstellungen) nur lokal auf diesem Gerät. Sie sendet keine Daten an den Autor oder an Dritte und nutzt keine Cookies, kein Tracking und keine Werbung.</p>
+    <p class="small" style="margin:0">Ausgeliefert wird die App über GitHub Pages. Beim Laden verarbeitet GitHub technisch notwendige Zugriffsdaten wie die IP-Adresse, siehe <a href="${ABOUT.ghPrivacy}" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.</p>
+    <p class="small" style="margin:0">Feedback per E-Mail ist freiwillig. Nachricht und Absenderadresse werden nur genutzt, um zu antworten und die App zu verbessern. Verantwortlich: ${ABOUT.author}, ${ABOUT.mail}</p>
   </div>`;
 }
 
@@ -1273,6 +1370,7 @@ const ACT = {
   toggle: b => { const k = b.dataset.k; act(`${SET_LABEL[k]} ${S.settings[k] ? 'aus' : 'an'}`, () => { S.settings[k] = !S.settings[k]; }); },
   set: b => { const k = b.dataset.k, v = b.dataset.v; if (S.settings[k] !== v) act(`${SET_LABEL[k]} geändert`, () => { S.settings[k] = v; }); },
   sound: () => { Sound.unlock(); setTimeout(liveUpdate, 150); },
+  notice: () => noticeDialog(false),
   testAlarm: () => {
     Sound.unlock(); setTimeout(() => Sound.beep(), 150);
     try { if (navigator.vibrate) navigator.vibrate([300, 120, 300]); } catch (e) { /* keine Vibration */ }
@@ -1310,6 +1408,9 @@ function init() {
   });
   buildShell();
   renderAll();
+  // Erster Start: voller Hinweis mit Bestätigung; danach kurzer Einblender, außer es läuft schon ein Alarm
+  if (!S.settings.noticeAck) noticeDialog(true);
+  else if (!UI.alarms.length) showSplash();
   if (!UI.storageOk) toast('⚠ Speicher nicht verfügbar – Daten bleiben nur bis zum Schließen erhalten');
   initSW();
   initPersist();
